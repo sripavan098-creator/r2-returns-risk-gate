@@ -14,7 +14,7 @@ SRC_DIR = Path(__file__).resolve().parent
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from router import customer_resolution_message, route_action  # noqa: E402
+from router import classify_reason_codes, customer_resolution_message, route_action  # noqa: E402
 
 _HTML = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Saffron Retail — R2 Returns Risk Gate</title>
@@ -56,11 +56,21 @@ def run_server(port: int = 8087) -> None:
             p = float(payload.get("prob", 0.05))
             cat = str(payload.get("category", "Women Ethnic"))
             dec = "escalate" if p >= t_esc else ("inspect" if p >= t_ins else "auto_approve")
+            is_fit = bool(payload.get("is_fit_signal", False))
+            codes, fast_lane = classify_reason_codes(
+                dec,
+                is_fit_signal=is_fit,
+                prior_same_text=int(payload.get("prior_same_text", 0)),
+                prior_returns_30d=int(payload.get("prior_returns_30d", 0)),
+                shared_cluster_links=int(payload.get("shared_cluster_links", 0)),
+            )
             res = {
                 "decision": dec,
                 "route_action": route_action(dec),
+                "fast_lane": fast_lane,
+                "reason_codes": codes,
                 "confidence": p,
-                "customer_message": customer_resolution_message(dec, cat, bool(payload.get("is_fit_signal", False))),
+                "customer_message": customer_resolution_message(dec, cat, is_fit),
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
             }
             self.send_response(200)
