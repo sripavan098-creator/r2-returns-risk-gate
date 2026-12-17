@@ -1,0 +1,8 @@
+data/
+.env
+.venv/
+__pycache__/
+*.pyc
+val_eval/
+score*.json
+.DS_Store

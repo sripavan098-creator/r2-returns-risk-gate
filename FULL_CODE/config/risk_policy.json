@@ -1,0 +1,30 @@
+{
+  "cost_matrix": {
+    "genuine": {"auto_approve": 0.0, "inspect": 0.5, "escalate": 10.0},
+    "abusive": {"auto_approve": 1.0, "inspect": 0.3, "escalate": 0.0}
+  },
+  "thresholds": {
+    "inspect": 0.4167,
+    "escalate": 0.9694
+  },
+  "validation_split_date": "2026-05-01",
+  "feature_toggles": {
+    "use_causal_history": true,
+    "use_text_tfidf": true,
+    "use_size_chart_features": true,
+    "exclude_protected_proxies": true
+  },
+  "category_tolerances": {
+    "Women Ethnic": {"late_return_days": 24},
+    "Women Western": {"late_return_days": 24},
+    "Men Ethnic": {"late_return_days": 24},
+    "Men Western": {"late_return_days": 24},
+    "Footwear": {"late_return_days": 21}
+  },
+  "text_patterns": {
+    "empty_used": "empty|khali|khaali|nothing was there|kuch nahi tha|kuch bhi nahi|used product|already worn|pehna hua|istemal|missing item",
+    "fit_size": "size|fit|tight|loose|chhota|chota|bada|badi|dheela|tang|length|lambai|small|large|exchange",
+    "quality_defect": "defect|damage|torn|phata|stain|daag|stitch|silai|colour|color|faded|zip|broken|poor quality|bekar|ghatiya",
+    "wrong_item": "wrong|galat|different|alag|missing|incomplete|not what i ordered"
+  }
+}
