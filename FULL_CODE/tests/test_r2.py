@@ -18,7 +18,7 @@ if str(SRC) not in sys.path:
 
 from features import build_features  # noqa: E402
 from model import route_and_justify  # noqa: E402
-from router import customer_resolution_message, route_action  # noqa: E402
+from router import classify_reason_codes, customer_resolution_message, route_action  # noqa: E402
 
 
 class TestReturnsRiskGate(unittest.TestCase):
@@ -59,6 +59,12 @@ class TestReturnsRiskGate(unittest.TestCase):
         self.assertEqual(route_action("escalate"), "ESCALATE_FRAUD_REVIEW")
         msg = customer_resolution_message("auto_approve", "Women Ethnic", True)
         self.assertIn("size chart", msg)
+        codes, fast_lane = classify_reason_codes("auto_approve", is_fit_signal=True)
+        self.assertIn("SIZE_MISMATCH_FIT", codes)
+        self.assertTrue(fast_lane)
+        codes_ab, fast_ab = classify_reason_codes("inspect", shared_cluster_links=4)
+        self.assertIn("SHARED_CLUSTER_LINK", codes_ab)
+        self.assertFalse(fast_ab)
 
     def test_submission_schemas_valid(self) -> None:
         sub_pred = ROOT / "submission" / "R2_predictions.csv"

@@ -1,4 +1,4 @@
-"""Tiered refund router and tone-matched customer resolution message generator."""
+"""Tiered refund router, genuine grievance fast-lane, cluster reason codes, and resolution messages."""
 
 from __future__ import annotations
 
@@ -9,6 +9,36 @@ def route_action(decision: str) -> str:
     if decision == "inspect":
         return "HOLD_FOR_WAREHOUSE_QC"
     return "ESCALATE_FRAUD_REVIEW"
+
+
+def classify_reason_codes(
+    decision: str,
+    is_fit_signal: bool = False,
+    is_quality_signal: bool = False,
+    is_wrong_item: bool = False,
+    prior_same_text: int = 0,
+    prior_returns_30d: int = 0,
+    shared_cluster_links: int = 0,
+) -> tuple[list[str], bool]:
+    """Return (reason_codes, genuine_fast_lane)."""
+    codes: list[str] = []
+    if is_fit_signal:
+        codes.append("SIZE_MISMATCH_FIT")
+    if is_quality_signal:
+        codes.append("QUALITY_DEFECT_CLAIM")
+    if is_wrong_item:
+        codes.append("WRONG_ITEM_FULFILMENT")
+    if prior_same_text >= 1:
+        codes.append("REPEATED_TEXT_BURST")
+    if prior_returns_30d >= 2:
+        codes.append("HIGH_RETURN_VELOCITY")
+    if shared_cluster_links >= 2:
+        codes.append("SHARED_CLUSTER_LINK")
+    if not codes:
+        codes.append("STANDARD_RISK_PROFILE")
+
+    fast_lane = (decision == "auto_approve") and (is_fit_signal or is_quality_signal or is_wrong_item) and shared_cluster_links < 2
+    return codes, fast_lane
 
 
 def customer_resolution_message(decision: str, category: str, is_fit_signal: bool) -> str:
