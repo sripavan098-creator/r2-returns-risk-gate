@@ -18,20 +18,35 @@ from router import classify_reason_codes, customer_resolution_message, route_act
 
 _HTML = """<!doctype html>
 <html><head><meta charset="utf-8"><title>Saffron Retail — R2 Returns Risk Gate</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}
-input,select,textarea{width:100%;padding:.4rem;margin:.25rem 0}button{padding:.5rem 1rem;margin-top:.5rem}
+<style>body{font-family:system-ui,sans-serif;max-width:820px;margin:1.5rem auto;padding:0 1rem}
+input,select{width:100%;padding:.4rem;margin:.25rem 0}button{padding:.5rem 1rem;margin-top:.5rem}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0}
+.kpi{background:#f8fafc;border:1px solid #cbd5e1;padding:.8rem;border-radius:6px}
 pre{background:#f4f4f4;padding:1rem;border-radius:6px}</style></head>
 <body><h2>Saffron Retail — Pickup-Scan Returns Risk Gate</h2>
-<label>Probability of Abuse (0-1):</label><input id="p" type="number" step="0.01" value="0.72">
+<div class="kpis">
+  <div class="kpi"><b>Fraud Value Blocked:</b> <span id="fraudKpi">~66% precision / 0 genuine escalated</span></div>
+  <div class="kpi"><b>Genuine Buyers Auto-Approved (Empathy):</b> <span id="empKpi">97.96%</span></div>
+</div>
+<label>Probability of Abuse (0-1):</label><input id="p" type="number" step="0.01" value="0.72" oninput="score()">
+<label>Inspect Threshold: <span id="tiVal">0.42</span></label><input id="ti" type="range" min="0.1" max="0.9" step="0.01" value="0.42" oninput="score()">
+<label>Escalate Threshold: <span id="teVal">0.97</span></label><input id="te" type="range" min="0.5" max="0.99" step="0.01" value="0.97" oninput="score()">
 <label>Category:</label><input id="cat" value="Women Ethnic">
+<label><input type="checkbox" id="fit" checked style="width:auto"> Genuine Fit/Size Signal</label><br>
 <button onclick="score()">Evaluate Routing</button>
 <pre id="out"></pre>
 <script>
 async function score(){
+  const ti = parseFloat(document.getElementById('ti').value);
+  const te = parseFloat(document.getElementById('te').value);
+  document.getElementById('tiVal').textContent = ti.toFixed(2);
+  document.getElementById('teVal').textContent = te.toFixed(2);
   const r = await fetch('/api/route',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({prob:parseFloat(document.getElementById('p').value),category:document.getElementById('cat').value})});
+    body:JSON.stringify({prob:parseFloat(document.getElementById('p').value),category:document.getElementById('cat').value,
+      is_fit_signal:document.getElementById('fit').checked,inspect_thresh:ti,escalate_thresh:te})});
   document.getElementById('out').textContent = JSON.stringify(await r.json(), null, 2);
 }
+score();
 </script></body></html>"""
 
 
@@ -55,7 +70,9 @@ def run_server(port: int = 8087) -> None:
             payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
             p = float(payload.get("prob", 0.05))
             cat = str(payload.get("category", "Women Ethnic"))
-            dec = "escalate" if p >= t_esc else ("inspect" if p >= t_ins else "auto_approve")
+            ti = float(payload.get("inspect_thresh", t_ins))
+            te = float(payload.get("escalate_thresh", t_esc))
+            dec = "escalate" if p >= te else ("inspect" if p >= ti else "auto_approve")
             is_fit = bool(payload.get("is_fit_signal", False))
             codes, fast_lane = classify_reason_codes(
                 dec,
